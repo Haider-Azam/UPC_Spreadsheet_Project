@@ -1,0 +1,28 @@
+@startuml
+'https://plantuml.com/use-case-diagram
+
+:Main Admin: as Admin
+User as User
+
+left to right direction
+skinparam packageStyle rectangle
+rectangle System {
+(Set value of cell) <-- Admin
+(Set content of cell as formula) <-- Admin
+(Get equation of cell formula) <-- Admin
+(Get value of cell) <-- Admin
+(Get value of functions: sum, min, max, mean) <-- Admin
+(Display entire spreadsheet) <-- Admin
+(Save spreadsheet as S2V file) <-- Admin
+(Load spreadsheet from S2V file) <-- Admin
+
+User --> (Get value of cell)
+User --> (Get equation of cell formula)
+User --> (Get value of functions: sum, min, max, mean)
+User --> (Display entire spreadsheet)
+User --> (Save spreadsheet as S2V file)
+User --> (Load spreadsheet from S2V file)
+
+(Get value of cell) <- (Get value of functions: sum, min, max, mean) : <<include>>
+}
+@enduml

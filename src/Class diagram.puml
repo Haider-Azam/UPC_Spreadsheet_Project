@@ -1,0 +1,39 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+Cell <|-- NumberCell
+Cell <|-- TextCell
+Cell <|-- FormulaCell
+Spreadsheet o-- Cell
+'Value of formula cells are calculated by spreadsheet
+class Spreadsheet{
+List<List<Cell>> cellMatrix
+convertRowNumToLetter()
+convertLetterToRowNum()
+setValueOfFormulaCells()
+loadSpreadsheet()
+saveSpreadsheet()
+displaySpreadsheet()
+}
+class Cell{
+setValue()
+getValue()
+}
+class NumberCell{
+Int content
+}
+class TextCell{
+String content
+}
+'Formula cells include functions as well
+class FormulaCell{
+String content
+Int value
+getValue()
+sum()
+min()
+max()
+mean()
+}
+
+@enduml
