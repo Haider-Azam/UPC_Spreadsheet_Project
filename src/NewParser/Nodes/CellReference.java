@@ -12,6 +12,11 @@ public class CellReference implements FormulaNode {
     @Override
     public double getValue() {
         //Get the spreadsheet from singleton class and then get the value at coordinates.
-        return Double.parseDouble(SingletonSpreadsheet.getInstance().getCellMatrix().get(reference).getValue());
+        try {
+            return Double.parseDouble(SingletonSpreadsheet.getInstance().getCellMatrix().get(reference).getValue());
+        }
+        catch (Exception e) {
+            return 0;
+        }
     }
 }
