@@ -1,7 +1,6 @@
-import java.util.Scanner;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import NewParser.Spreadsheet;
 
+import java.util.Scanner;
 public class Main {
 
     public static void main(String[] args) {
@@ -22,11 +21,6 @@ public class Main {
             System.out.print("Choose an option: ");
             choice = scan.nextLine();
 
-            Pattern pattern = Pattern.compile("[^;]+");
-            Matcher matcher = pattern.matcher(choice);
-            while (matcher.find()) {
-                System.out.println(matcher.group());  // A, B, C, D
-            }
 
             switch (choice) {
                 case "1" :

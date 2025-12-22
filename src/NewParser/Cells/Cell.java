@@ -1,5 +1,7 @@
+package NewParser.Cells;
+
 public class Cell {
-    String content;
+    public String content;
     public Cell(){
         this.content = "";
     }
@@ -14,4 +16,6 @@ public class Cell {
     public String getValue(){
         return content;
     }
+    //Most cells only need content to store it's data
+    public String getContent(){return content;}
 }

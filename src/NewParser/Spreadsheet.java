@@ -1,36 +1,40 @@
+package NewParser;
+import NewParser.Cells.*;
+
 import java.io.FileWriter;
 import java.util.*;
 import java.util.regex.*;
-import java.io.FileWriter;
 import java.io.FileReader;
 import java.io.IOException;
 
 public class Spreadsheet {
     public TreeMap<String, Cell> cellMatrix;
-    public TreeMap<Character, Integer> alphabetMap;
-
-    //A list to store all possible formulas that will be calculated
-    List<Cell> formulaCellList;
+    public SingletonSpreadsheet spreadsheetInstance;
+    FormulaCellObserver formulaCellObserver;
 
     public int maxCol,maxRow;
+    Parser parser;
 
     public Spreadsheet() {
-        cellMatrix = new TreeMap<>((new CoordComparator()));
-        alphabetMap = new TreeMap<>();
-        formulaCellList = new ArrayList<>();
+        spreadsheetInstance = SingletonSpreadsheet.getInstance();
+        cellMatrix = spreadsheetInstance.getCellMatrix();
+        formulaCellObserver =  new FormulaCellObserver();
 
-        for (int i = 0; i < 26; i++) {
-            alphabetMap.put(numToLetter(i), i);
-        }
+        parser = new Parser();
+
     }
 
     //65 in ASCII gives A
     //We will only consider A to Z for now
-    public char numToLetter(int num){
-        return (char) (65+num);
-    }
-    public int letterToNum(char letter){
-        return ((int) letter)-65;
+    public String numToLetter(int num){
+        StringBuilder column = new StringBuilder();
+        while (num > 0) {
+            num--; // Adjust because Excel columns are 1-based
+            char letter = (char) ('A' + (num % 26));
+            column.insert(0, letter);
+            num /= 26;
+        }
+        return column.toString();
     }
 
     public int colToNumber(String col){
@@ -64,17 +68,36 @@ public class Spreadsheet {
 
     }
 
-    public String convertToString(String seperator){
+    public String convertToString(){
         getCorner();
         //Create a base matrix of commas to separate values
-        String base = (seperator.repeat(maxCol-1)+"\n").repeat(maxRow);
+        String base = ("|".repeat(maxCol-1)+"\n").repeat(maxRow);
         StringBuilder builder = new StringBuilder(base);
 
         Pattern pattern = Pattern.compile("([A-Z]+)(\\d+)");
 
         for (String cell_coord : cellMatrix.keySet()) {
             Matcher matcher = pattern.matcher(cell_coord);
-            System.out.println(cell_coord);
+            if (matcher.matches()) {
+                String letters = matcher.group(1);
+                int row = Integer.parseInt(matcher.group(2));
+                int col = colToNumber(letters);
+                builder.insert((col-1) + ((row-1)*(maxCol)), cellMatrix.get(cell_coord).getContent());
+            }
+        }
+        return builder.toString();
+    }
+
+    public void display(){
+        getCorner();
+        //Create a base matrix of commas to separate values
+        String base = ("|".repeat(maxCol-1)+"\n").repeat(maxRow);
+        StringBuilder builder = new StringBuilder(base);
+
+        Pattern pattern = Pattern.compile("([A-Z]+)(\\d+)");
+
+        for (String cell_coord : cellMatrix.keySet()) {
+            Matcher matcher = pattern.matcher(cell_coord);
             if (matcher.matches()) {
                 String letters = matcher.group(1);
                 int row = Integer.parseInt(matcher.group(2));
@@ -82,11 +105,8 @@ public class Spreadsheet {
                 builder.insert((col-1) + ((row-1)*(maxCol)), cellMatrix.get(cell_coord).getValue());
             }
         }
-        return builder.toString();
-    }
-
-    public void display(){
-        System.out.print(convertToString(","));
+        System.out.print(builder.toString());
+        //System.out.print(convertToString(";"));
     }
 
     public static boolean isNumeric(String strNum) {
@@ -106,11 +126,21 @@ public class Spreadsheet {
 
         if (isNumeric(value)) {
             cell = new NumberCell(value);
-        }
-        else {
+        } else if (value.charAt(0) == '=') {
+            parser.buildExpression(value);
+            cell = new FormulaCell(value,parser.getExpression());
+
+            //Add all cell references to observer
+            List<String> references = parser.getCellReferences();
+            for (String reference : references) {
+                formulaCellObserver.addCellObserver(reference, coordinate);
+            }
+        } else {
             cell = new TextCell(value);
         }
         cellMatrix.put(coordinate, cell);
+        //Check if cell is needed for a formula and update it
+        formulaCellObserver.updateCellObserver(coordinate);
     }
 
     public String getCellValue(String coordinate){
@@ -120,7 +150,7 @@ public class Spreadsheet {
     public void saveToFile(String filename){
         try (FileWriter fw = new FileWriter(filename+".txt")){
             //Write to csv file
-            fw.write(convertToString(";"));
+            fw.write(convertToString());
         }
         catch (IOException e) {
             System.out.println("An error occurred.");
@@ -131,23 +161,23 @@ public class Spreadsheet {
         try (FileReader fr = new FileReader(filename+".txt")){
             StringBuilder content = new StringBuilder();
             char c;
-            int i,col=0,row=1;
+            int i,col=1,row=1;
             //Write to csv file
             while ((i = fr.read()) != -1) {
                 c=(char)i;
-                if (c == ';') {
+                if (c == '|') {
                     if (!content.isEmpty()) {
-                        setCellValue(String.valueOf(numToLetter(col))+row,String.valueOf(content));
+                        setCellValue(numToLetter(col)+row,String.valueOf(content));
                         content.delete(0, content.length());
                     }
                     col++;
 
                 } else if (c == '\n') {
                     if (!content.isEmpty()) {
-                        setCellValue(String.valueOf(numToLetter(col))+row,String.valueOf(content));
+                        setCellValue(numToLetter(col)+row,String.valueOf(content));
                         content.delete(0, content.length());
                     }
-                    col=0;
+                    col=1;
                     row++;
                 }
                 else{
